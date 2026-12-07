@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Function Approximation with Shallow Neural Networks</title>
+<meta name="description" content="A one-hidden-layer neural network built from scratch, tested on sin(x) and real Melbourne temperature data, with preprocessing and 5-fold cross-validation.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},startup:{typeset:false}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+:root{--ink:#0a0a0a;--ink2:#404040;--muted:#737373;--line:#e5e5e5;--soft:#f5f5f5;--bg:#fff;--mono:'JetBrains Mono',ui-monospace,monospace;--r:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{font-weight:700;letter-spacing:-.02em;text-decoration:none;display:flex;align-items:center;gap:10px}
+.brand b{width:26px;height:26px;background:var(--ink);color:#fff;border-radius:7px;display:grid;place-items:center;font-size:13px}
+.links{display:flex;gap:4px}
+.links a{text-decoration:none;font-size:14px;color:var(--ink2);padding:8px 12px;border-radius:8px}
+.links a:hover{background:var(--soft);color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;font:600 15px Inter,sans-serif;padding:13px 22px;border-radius:999px;border:1.5px solid var(--ink);cursor:pointer;text-decoration:none;transition:transform .15s,background .15s,color .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.dark{background:var(--ink);color:#fff}.btn.dark:hover{background:#262626}
+.btn.light{background:#fff;color:var(--ink)}.btn.light:hover{background:var(--soft)}
+.btn .ar{transition:transform .15s}.btn:hover .ar{transform:translateX(3px)}
+header.hero{padding:96px 0 80px;border-bottom:1px solid var(--line)}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:20px;display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:28px;height:1.5px;background:var(--ink)}
+h1{font-size:clamp(38px,6vw,68px);line-height:1.02;letter-spacing:-.045em;font-weight:700;max-width:14ch}
+.lead{font-size:19px;color:var(--ink2);max-width:62ch;margin:26px 0 36px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.hero-meta{display:flex;gap:36px;margin-top:56px;flex-wrap:wrap}
+.hero-meta div{font-size:13px;color:var(--muted)}.hero-meta strong{display:block;font-size:15px;color:var(--ink);font-weight:600}
+section.block{padding:88px 0;border-bottom:1px solid var(--line)}
+.sec-head{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:40px;flex-wrap:wrap}
+.num{font:500 13px var(--mono);color:var(--muted)}
+h2{font-size:clamp(28px,3.6vw,40px);letter-spacing:-.035em;line-height:1.1;font-weight:700;margin-top:8px}
+.sec-head p{color:var(--ink2);max-width:52ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{border:1px solid var(--line);border-radius:var(--r);padding:26px}
+.card h3{font-size:16px;font-weight:600;margin:14px 0 8px}
+.card p{font-size:14.5px;color:var(--ink2)}
+.tag{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;background:var(--soft);padding:4px 9px;border-radius:6px;color:var(--ink2)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.stat{padding:28px;border-right:1px solid var(--line)}.stat:last-child{border-right:0}
+.stat .v{font-size:38px;font-weight:700;letter-spacing:-.04em;line-height:1}
+.stat .l{font-size:13.5px;color:var(--ink2);margin-top:10px}
+.stat .s{font:12px var(--mono);color:var(--muted);margin-top:6px}
+.find{margin-top:32px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px 40px}
+.find p{font-size:15px;color:var(--ink2);padding-left:22px;position:relative}
+.find p::before{content:"";position:absolute;left:0;top:10px;width:8px;height:8px;background:var(--ink);border-radius:2px}
+.feature{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:center}
+.feature .mini{border:1px solid var(--line);border-radius:var(--r);padding:28px;background:var(--soft)}
+.mini-flow{display:flex;flex-direction:column;gap:8px}
+.mini-flow span{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px;display:flex;gap:12px}
+.mini-flow span i{font:500 12px var(--mono);color:var(--muted);font-style:normal;width:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 30px}
+.chips span{border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:13.5px;color:var(--ink2)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.filters button{font:500 13.5px Inter,sans-serif;border:1px solid var(--line);background:#fff;padding:8px 15px;border-radius:999px;cursor:pointer;color:var(--ink2)}
+.filters button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px}
+.g-item{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff;transition:box-shadow .2s}
+.g-item:hover{box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.g-btn{display:block;width:100%;border:0;background:#fff;cursor:zoom-in;padding:14px;aspect-ratio:16/9}
+.g-btn img{width:100%;height:100%;object-fit:contain}
+.g-item figcaption{padding:14px 18px 18px;border-top:1px solid var(--line);font-size:14px;font-weight:500}
+.g-item figcaption span{display:block;font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.dls{display:grid;gap:12px}
+.dl{display:flex;align-items:center;gap:20px;border:1px solid var(--line);border-radius:var(--r);padding:20px 24px;text-decoration:none;transition:border-color .15s,background .15s}
+.dl:hover{border-color:var(--ink);background:var(--soft)}
+.dl-ext{font:600 12px var(--mono);background:var(--ink);color:#fff;border-radius:8px;width:62px;height:44px;display:grid;place-items:center;flex-shrink:0}
+.dl-main{flex:1}.dl-main strong{display:block;font-size:16px}.dl-main small{color:var(--ink2);font-size:14px}
+.dl-meta{font:13px var(--mono);color:var(--muted);display:flex;align-items:center;gap:14px}
+.dl-meta i{font-style:normal;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);font-size:16px}
+.dl:hover .dl-meta i{background:var(--ink);color:#fff;border-color:var(--ink)}
+footer{padding:40px 0;color:var(--muted);font-size:13.5px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+/* overlays */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:50;display:none;padding:28px}
+.overlay.open{display:flex;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.panel{background:#fff;border-radius:18px;width:100%;max-width:1180px;margin:auto;max-height:calc(100vh - 56px);display:flex;flex-direction:column;overflow:hidden;animation:rise .25s}
+@keyframes rise{from{transform:translateY(14px)}}
+.panel-head{display:flex;justify-content:space-between;align-items:center;padding:18px 24px;border-bottom:1px solid var(--line)}
+.panel-head h3{font-size:17px;font-weight:600}
+.panel-head span{font:12px var(--mono);color:var(--muted);display:block}
+.x{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:18px}
+.x:hover{background:var(--ink);color:#fff}
+.panel-body{overflow:auto;flex:1}
+/* pipeline */
+.pipe{display:grid;grid-template-columns:1fr 360px;min-height:0}
+.flow{padding:32px;display:flex;flex-direction:column;align-items:center;gap:0;overflow:auto}
+.flow>*,.branch .col>*{flex-shrink:0}
+.step{width:100%;max-width:420px;border:1.5px solid var(--ink);border-radius:12px;padding:14px 18px;background:#fff;cursor:pointer;text-align:left;font:inherit;display:flex;gap:14px;align-items:center;transition:background .15s,color .15s}
+.step .n{font:500 12px var(--mono);width:26px;height:26px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;flex-shrink:0}
+.step strong{display:block;font-size:15px}.step small{color:var(--ink2);font-size:13px}
+.step:hover,.step.on{background:var(--ink);color:#fff}.step:hover small,.step.on small{color:#d4d4d4}
+.step.test{border-style:dashed}
+.arrow{width:1.5px;height:26px;background:var(--ink);position:relative}
+.arrow::after{content:"";position:absolute;bottom:-1px;left:-4px;border:4.5px solid transparent;border-top:6px solid var(--ink)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:100%;max-width:560px}
+.split .step{max-width:none}
+.branch{width:100%;max-width:560px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.branch .col{display:flex;flex-direction:column;align-items:center}
+.held{flex:1;width:1.5px;border-left:1.5px dashed var(--ink);position:relative;min-height:60px}
+.held::after{content:"";position:absolute;bottom:-1px;left:-5.5px;border:4.5px solid transparent;border-top:6px solid var(--ink)}
+.held-note{writing-mode:vertical-rl;font:11px var(--mono);color:var(--muted);position:absolute;left:10px;top:50%;transform:translateY(-50%);letter-spacing:.08em}
+.detail{border-left:1px solid var(--line);padding:32px;background:var(--soft);overflow:auto}
+.detail .num{display:block;margin-bottom:6px}
+.detail h4{font-size:22px;letter-spacing:-.02em;margin-bottom:14px}
+.detail p{font-size:14.5px;color:var(--ink2);margin-bottom:12px}
+.detail ul{padding-left:18px;font-size:14.5px;color:var(--ink2)}.detail li{margin-bottom:6px}
+.detail code{font:13px var(--mono);background:#fff;border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+.legend{display:flex;gap:18px;font-size:12.5px;color:var(--muted);margin-top:22px}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend i{width:22px;height:0;border-top:1.5px solid var(--ink)}.legend i.d{border-top-style:dashed}
+/* output */
+.outp{display:grid;grid-template-columns:260px 1fr;min-height:0;height:100%}
+.toc{border-right:1px solid var(--line);padding:22px 14px;overflow:auto;background:var(--soft)}
+.toc p{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:0 10px 10px}
+.toc-link{display:block;text-decoration:none;font-size:13.5px;padding:7px 10px;border-radius:8px;color:var(--ink2);line-height:1.35}
+.toc-link.sub{padding-left:22px;font-size:13px}
+.toc-link:hover,.toc-link.on{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.out-main{overflow:auto;padding:8px 40px 60px;scroll-behavior:smooth}
+.out-sec{padding:34px 0;border-bottom:1px solid var(--line)}
+.out-sec h3{font-size:24px;letter-spacing:-.025em;margin-bottom:16px}
+.explain{background:var(--ink);color:#f5f5f5;border-radius:12px;padding:16px 20px;font-size:14.5px;margin-bottom:20px}
+.explain span{display:block;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#a3a3a3;margin-bottom:6px}
+.nb-body{font-size:15px;color:var(--ink2)}
+.nb-body p,.nb-body ul,.nb-body ol{margin-bottom:12px}.nb-body ul,.nb-body ol{padding-left:22px}
+.nb-body strong{color:var(--ink)}
+.nb-body code{font:13px var(--mono);background:var(--soft);padding:1px 5px;border-radius:4px}
+details.code{margin:14px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+details.code summary{cursor:pointer;padding:10px 16px;font:500 12.5px var(--mono);background:var(--soft);list-style:none;display:flex;justify-content:space-between}
+details.code summary::after{content:"+"}details.code[open] summary::after{content:"−"}
+details.code pre{margin:0;padding:16px;background:#0a0a0a;color:#e5e5e5;overflow:auto;font:12.5px/1.6 var(--mono)}
+details.code pre code{background:none;padding:0;color:inherit;font:inherit}
+.out-text{font:12.5px/1.6 var(--mono);background:#fafafa;border:1px solid var(--line);border-left:3px solid var(--ink);padding:12px 16px;border-radius:0 8px 8px 0;overflow:auto;margin:12px 0;color:var(--ink);white-space:pre}
+.out-table{overflow:auto;margin:12px 0}
+.out-table table{border-collapse:collapse;font:12.5px var(--mono)}
+.out-table th,.out-table td{border-bottom:1px solid var(--line);padding:7px 14px;text-align:right}
+.out-table thead th{border-bottom:1.5px solid var(--ink)}
+.out-fig{margin:16px 0;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff}
+.out-fig img{width:100%;cursor:zoom-in;display:block}
+.out-fig figcaption{font-size:13px;color:var(--muted);margin-top:8px}
+/* lightbox */
+#lightbox{flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:70}
+#lightbox img{max-width:min(1400px,calc(100% - 140px));max-height:calc(100vh - 130px);background:#fff;border-radius:10px;padding:14px}
+#lightbox p{color:#fff;font-size:15px;text-align:center}
+#lightbox .x{position:absolute;top:22px;right:22px;background:transparent;color:#fff;border-color:#525252}
+.lb-nav{z-index:2;font-family:Inter,sans-serif;line-height:1;position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid #525252;background:transparent;color:#fff;font-size:20px;cursor:pointer}
+.lb-nav:hover{background:#fff;color:#000}.lb-prev{left:22px}.lb-next{right:22px}
+@media (max-width:860px){
+ #lightbox img{max-width:100%}.lb-nav{top:auto;bottom:18px;transform:none}
+ .links{display:none}.feature{grid-template-columns:1fr}
+ .pipe{grid-template-columns:1fr}.detail{border-left:0;border-top:1px solid var(--line)}
+ .outp{grid-template-columns:1fr}.toc{display:none}.out-main{padding:8px 20px 40px}
+ .overlay{padding:10px}.panel{max-height:calc(100vh - 20px)}
+ .stat{border-right:0;border-bottom:1px solid var(--line)}
+}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+ <a class="brand" href="#top"><b>NN</b>Shallow NN Project</a>
+ <div class="links"><a href="#overview">Overview</a><a href="#results">Results</a><a href="#pipeline">Pipeline</a><a href="#output">Output</a><a href="#gallery">Gallery</a><a href="#downloads">Downloads</a></div>
+</div></nav>
+
+<header class="hero" id="top"><div class="wrap">
+ <div class="eyebrow">Machine learning · Project 1</div>
+ <h1>Function approximation with shallow neural networks</h1>
+ <p class="lead">A one-hidden-layer neural network built from scratch in NumPy. It learns sin(x) and the seasonal temperature cycle of a real city. We study how the number of neurons and the activation function change the result, and show how simple neuron curves add up to a complex function.</p>
+ <div class="cta">
+  <button class="btn dark" data-open="pipe-ov">View pipeline <span class="ar">→</span></button>
+  <button class="btn light" data-open="out-ov">View full output <span class="ar">→</span></button>
+  <a class="btn light" href="#downloads">Download files ↓</a>
+ </div>
+ <div class="hero-meta">
+  <div><strong>3,650</strong>daily records</div>
+  <div><strong>21</strong>network configurations</div>
+  <div><strong>5-fold</strong>cross-validation</div>
+  <div><strong>13</strong>figures</div>
+ </div>
+</div></header>
+
+<section class="block" id="overview"><div class="wrap">
+ <div class="sec-head"><div><span class="num">01 / Overview</span><h2>What we worked on</h2></div>
+ <p>The brief asks for a shallow network that approximates a nonlinear function, an analysis of neurons and activations, and plots of each neuron's contribution.</p></div>
+ <div class="cards">
+  <div class="card"><span class="tag">Task</span><h3>Approximate a nonlinear function</h3><p>Fit y = f(x) with ŷ = Σ vⱼ·σ(wⱼx + bⱼ) + c, then compare 1–50 hidden neurons and tanh, ReLU and sigmoid activations.</p></div>
+  <div class="card"><span class="tag">Real dataset</span><h3>Melbourne daily min. temperature</h3><p>1981–1990, Australian Bureau of Meteorology, freely available. Temperature against day of year forms a noisy, sine-like seasonal curve.</p></div>
+  <div class="card"><span class="tag">Model</span><h3>Built from scratch</h3><p>NumPy only: forward pass, hand-written backpropagation, MSE loss and the Adam optimizer. No deep-learning framework.</p></div>
+  <div class="card"><span class="tag">Method</span><h3>Clean evaluation</h3><p>Preprocessing, a year-based train/test split, 5-fold cross-validation for model choice, and one final test on years the model never saw.</p></div>
+ </div>
+</div></section>
+
+<section class="block" id="results"><div class="wrap">
+ <div class="sec-head"><div><span class="num">02 / Results</span><h2>Key findings</h2></div><p>Test scores are measured on data the model never saw during training.</p></div>
+ <div class="stats">
+  <div class="stat"><div class="v">4×10⁻⁶</div><div class="l">sin(x) test MSE</div><div class="s">10 tanh neurons</div></div>
+  <div class="stat"><div class="v">0.613</div><div class="l">R² on unseen years 1989–90</div><div class="s">CV-selected: sigmoid, 2 neurons</div></div>
+  <div class="stat"><div class="v">6.52</div><div class="l">Test MSE (°C²)</div><div class="s">harmonic baseline 6.66</div></div>
+  <div class="stat"><div class="v">0.73</div><div class="l">R² with 2 inputs</div><div class="s">+ yesterday's temperature</div></div>
+ </div>
+ <div class="find">
+  <p>No single neuron looks like the target: each is an S-shaped step (tanh/sigmoid) or a hinge (ReLU), and the sum forms the curve.</p>
+  <p>1–2 neurons underfit sin(x); about 10 smooth neurons fit it almost perfectly.</p>
+  <p>On real data, accuracy stops improving after 2 neurons. The remaining error is weather noise, not model capacity.</p>
+  <p>tanh fits smooth curves with the fewest neurons. ReLU builds straight-line pieces, and with too few neurons it "dies" and predicts only the average.</p>
+  <p>In 2-D each neuron is a ridge. 50 neurons reproduce sin(x₁)·cos(x₂) almost exactly.</p>
+  <p>5-fold CV gives the same conclusion without touching the test years. Its fold-to-fold spread (±0.65) is larger than the gap between model sizes.</p>
+ </div>
+</div></section>
+
+<section class="block" id="pipeline"><div class="wrap feature">
+ <div><span class="num">03 / Pipeline</span><h2>From raw data to a verified model</h2>
+ <p style="color:var(--ink2);margin:16px 0 0">Eight steps. The test years are set aside right after preprocessing and used only once, at the very end, so the final score is honest.</p>
+ <div class="chips"><span>Load</span><span>Preprocess</span><span>Split by year</span><span>5-fold CV</span><span>Select</span><span>Retrain</span><span>Test</span><span>Explain</span></div>
+ <button class="btn dark" data-open="pipe-ov">Open interactive pipeline <span class="ar">→</span></button></div>
+ <div class="mini"><div class="mini-flow">
+  <span><i>01</i>Load data: 3,650 daily records</span><span><i>02</i>Preprocessing: fill gaps, outliers, scaling</span><span><i>03</i>Split: train 1981–88 / test 1989–90</span><span><i>04</i>5-fold CV over 21 configurations</span><span><i>05</i>Select with the 1-SE rule</span><span><i>06</i>Retrain on all training years</span><span><i>07</i>Evaluate once on test</span><span><i>08</i>Visualize and explain</span>
+ </div></div>
+</div></section>
+
+<section class="block" id="output"><div class="wrap feature">
+ <div><span class="num">04 / Output</span><h2>Full notebook output, section by section</h2>
+ <p style="color:var(--ink2);margin:16px 0 0">Every section of the notebook with a plain-language explanation of what it does, followed by its code, tables, printed results and figures.</p>
+ <div class="chips"><span>Network code</span><span>Part A · sin(x)</span><span>Part B · real data</span><span>Preprocessing</span><span>Cross-validation</span><span>Bonus · 2-D</span><span>Discussion</span></div>
+ <button class="btn dark" data-open="out-ov">Open full output <span class="ar">→</span></button></div>
+ <div class="mini"><img src="assets/img/sin-contributions.png" alt="Neuron contributions" style="width:100%;border-radius:10px;background:#fff;border:1px solid var(--line);padding:8px"><p style="font-size:13px;color:var(--muted);margin-top:10px">Example output: five neuron curves (thin lines) add up to sin(x) (dashed).</p></div>
+</div></section>
+
+<section class="block" id="gallery"><div class="wrap">
+ <div class="sec-head"><div><span class="num">05 / Gallery</span><h2>All figures</h2></div><p>Click any figure to enlarge it. Use the arrow keys to move between figures.</p></div>
+ <div class="filters"><button class="on" data-f="all">All</button><button data-f="Part A">Part A · sin(x)</button><button data-f="Part B">Part B · real data</button><button data-f="Bonus">Bonus · 2-D</button></div>
+ <div class="gallery"><figure class="g-item" data-tag="Part A · synthetic"><button class="g-btn" data-src="assets/img/sin-predictions.png" data-cap="sin(x): prediction vs number of hidden neurons"><img src="assets/img/sin-predictions.png" alt="sin(x): prediction vs number of hidden neurons" loading="lazy"></button><figcaption><span>Part A · synthetic</span>sin(x): prediction vs number of hidden neurons</figcaption></figure>
+<figure class="g-item" data-tag="Part A · synthetic"><button class="g-btn" data-src="assets/img/sin-error.png" data-cap="sin(x): test error vs hidden neurons (log scale)"><img src="assets/img/sin-error.png" alt="sin(x): test error vs hidden neurons (log scale)" loading="lazy"></button><figcaption><span>Part A · synthetic</span>sin(x): test error vs hidden neurons (log scale)</figcaption></figure>
+<figure class="g-item" data-tag="Part A · synthetic"><button class="g-btn" data-src="assets/img/sin-contributions.png" data-cap="sin(x): contribution of each of 5 hidden neurons"><img src="assets/img/sin-contributions.png" alt="sin(x): contribution of each of 5 hidden neurons" loading="lazy"></button><figcaption><span>Part A · synthetic</span>sin(x): contribution of each of 5 hidden neurons</figcaption></figure>
+<figure class="g-item" data-tag="Part B · real data"><button class="g-btn" data-src="assets/img/temp-raw.png" data-cap="Raw data: daily minimum temperature, Melbourne 1981–1990"><img src="assets/img/temp-raw.png" alt="Raw data: daily minimum temperature, Melbourne 1981–1990" loading="lazy"></button><figcaption><span>Part B · real data</span>Raw data: daily minimum temperature, Melbourne 1981–1990</figcaption></figure>
+<figure class="g-item" data-tag="Part B · preprocessing"><button class="g-btn" data-src="assets/img/preprocessing.png" data-cap="Preprocessing: distribution, monthly spread, IQR outliers"><img src="assets/img/preprocessing.png" alt="Preprocessing: distribution, monthly spread, IQR outliers" loading="lazy"></button><figcaption><span>Part B · preprocessing</span>Preprocessing: distribution, monthly spread, IQR outliers</figcaption></figure>
+<figure class="g-item" data-tag="Part B · real data"><button class="g-btn" data-src="assets/img/temp-learned.png" data-cap="Real data: learned seasonal curve vs number of neurons"><img src="assets/img/temp-learned.png" alt="Real data: learned seasonal curve vs number of neurons" loading="lazy"></button><figcaption><span>Part B · real data</span>Real data: learned seasonal curve vs number of neurons</figcaption></figure>
+<figure class="g-item" data-tag="Part B · real data"><button class="g-btn" data-src="assets/img/temp-mse.png" data-cap="Real data: train and test MSE vs hidden neurons"><img src="assets/img/temp-mse.png" alt="Real data: train and test MSE vs hidden neurons" loading="lazy"></button><figcaption><span>Part B · real data</span>Real data: train and test MSE vs hidden neurons</figcaption></figure>
+<figure class="g-item" data-tag="Part B · real data"><button class="g-btn" data-src="assets/img/temp-contributions.png" data-cap="Real data: contribution of each of 5 hidden neurons"><img src="assets/img/temp-contributions.png" alt="Real data: contribution of each of 5 hidden neurons" loading="lazy"></button><figcaption><span>Part B · real data</span>Real data: contribution of each of 5 hidden neurons</figcaption></figure>
+<figure class="g-item" data-tag="Part B · real data"><button class="g-btn" data-src="assets/img/loss-curve.png" data-cap="Training loss curve (tanh, 3 neurons)"><img src="assets/img/loss-curve.png" alt="Training loss curve (tanh, 3 neurons)" loading="lazy"></button><figcaption><span>Part B · real data</span>Training loss curve (tanh, 3 neurons)</figcaption></figure>
+<figure class="g-item" data-tag="Part B · cross-validation"><button class="g-btn" data-src="assets/img/cross-validation.png" data-cap="5-fold cross-validation error and fold spread"><img src="assets/img/cross-validation.png" alt="5-fold cross-validation error and fold spread" loading="lazy"></button><figcaption><span>Part B · cross-validation</span>5-fold cross-validation error and fold spread</figcaption></figure>
+<figure class="g-item" data-tag="Bonus · 2 inputs"><button class="g-btn" data-src="assets/img/surface-sincos.png" data-cap="Bonus: learned sin(x1)·cos(x2) surface, 10 / 50 / 150 neurons"><img src="assets/img/surface-sincos.png" alt="Bonus: learned sin(x1)·cos(x2) surface, 10 / 50 / 150 neurons" loading="lazy"></button><figcaption><span>Bonus · 2 inputs</span>Bonus: learned sin(x1)·cos(x2) surface, 10 / 50 / 150 neurons</figcaption></figure>
+<figure class="g-item" data-tag="Bonus · 2 inputs"><button class="g-btn" data-src="assets/img/neuron-ridges.png" data-cap="Bonus: single 2-D hidden neurons are ridges"><img src="assets/img/neuron-ridges.png" alt="Bonus: single 2-D hidden neurons are ridges" loading="lazy"></button><figcaption><span>Bonus · 2 inputs</span>Bonus: single 2-D hidden neurons are ridges</figcaption></figure>
+<figure class="g-item" data-tag="Bonus · real 2-input"><button class="g-btn" data-src="assets/img/surface-temperature.png" data-cap="Bonus: today&#x27;s temp = f(day of year, yesterday&#x27;s temp)"><img src="assets/img/surface-temperature.png" alt="Bonus: today&#x27;s temp = f(day of year, yesterday&#x27;s temp)" loading="lazy"></button><figcaption><span>Bonus · real 2-input</span>Bonus: today&#x27;s temp = f(day of year, yesterday&#x27;s temp)</figcaption></figure></div>
+</div></section>
+
+<section class="block" id="downloads"><div class="wrap">
+ <div class="sec-head"><div><span class="num">06 / Downloads</span><h2>Project files</h2></div><p>The notebook reads the CSV from a <code style="font-family:var(--mono);font-size:14px">data/</code> folder, or downloads it automatically, so it also runs in Google Colab.</p></div>
+ <div class="dls"><a class="dl" href="downloads/shallow_nn_function_approximation.ipynb" download><span class="dl-ext">IPYNB</span><span class="dl-main"><strong>Jupyter notebook</strong><small>Full code with all outputs. Open in Jupyter or Google Colab.</small></span><span class="dl-meta">2.2 MB<i>↓</i></span></a>
+<a class="dl" href="downloads/daily-min-temperatures.csv" download><span class="dl-ext">CSV</span><span class="dl-main"><strong>Dataset</strong><small>Daily minimum temperatures, Melbourne 1981–1990 (3,650 rows).</small></span><span class="dl-meta">66 KB<i>↓</i></span></a>
+<a class="dl" href="downloads/shallow_nn_function_approximation.html" download><span class="dl-ext">HTML</span><span class="dl-main"><strong>Notebook as web page</strong><small>Read-only copy of the notebook; open in any browser or print to PDF.</small></span><span class="dl-meta">2.6 MB<i>↓</i></span></a></div>
+</div></section>
+
+<footer><div class="wrap"><span>Function Approximation Using Shallow Neural Networks · Project 1</span><span>Data: Australian Bureau of Meteorology via github.com/jbrownlee/Datasets</span></div></footer>
+
+<!-- Pipeline overlay -->
+<div class="overlay" id="pipe-ov" role="dialog" aria-modal="true" aria-label="Pipeline">
+ <div class="panel">
+  <div class="panel-head"><div><span>Interactive</span><h3>ML pipeline</h3></div><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="panel-body pipe">
+   <div class="flow">
+    <button class="step on" data-s="0"><span class="n">1</span><span><strong>Load data</strong><small>Melbourne temps, 3,650 days</small></span></button>
+    <div class="arrow"></div>
+    <button class="step" data-s="1"><span class="n">2</span><span><strong>Preprocessing</strong><small>Fill gaps · IQR check · features</small></span></button>
+    <div class="arrow"></div>
+    <div class="split">
+     <button class="step" data-s="2"><span class="n">3</span><span><strong>Training set</strong><small>1981–1988</small></span></button>
+     <button class="step test" data-s="3"><span class="n">3</span><span><strong>Test set</strong><small>1989–1990 · held out</small></span></button>
+    </div>
+    <div class="branch">
+     <div class="col">
+      <div class="arrow"></div>
+      <button class="step" data-s="4"><span class="n">4</span><span><strong>5-fold CV</strong><small>7 sizes × 3 activations</small></span></button>
+      <div class="arrow"></div>
+      <button class="step" data-s="5"><span class="n">5</span><span><strong>Select model</strong><small>1-SE rule → sigmoid, 2</small></span></button>
+      <div class="arrow"></div>
+      <button class="step" data-s="6"><span class="n">6</span><span><strong>Retrain</strong><small>On all training years</small></span></button>
+      <div class="arrow"></div>
+     </div>
+     <div class="col"><div class="held"><span class="held-note">NOT USED UNTIL HERE</span></div></div>
+    </div>
+    <button class="step" data-s="7" style="max-width:560px"><span class="n">7</span><span><strong>Evaluate once on test set</strong><small>MSE 6.52 °C² · R² 0.613 · baseline 6.66</small></span></button>
+    <div class="arrow"></div>
+    <button class="step" data-s="8"><span class="n">8</span><span><strong>Visualize and explain</strong><small>Neuron contributions · surfaces</small></span></button>
+    <div class="legend"><span><i></i>data used</span><span><i class="d"></i>held out</span></div>
+   </div>
+   <aside class="detail" id="detail"></aside>
+  </div>
+ </div>
+</div>
+
+<!-- Output overlay -->
+<div class="overlay" id="out-ov" role="dialog" aria-modal="true" aria-label="Full output">
+ <div class="panel" style="height:calc(100vh - 56px)">
+  <div class="panel-head"><div><span>shallow_nn_function_approximation.ipynb</span><h3>Full output</h3></div><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="panel-body outp">
+   <div class="toc"><p>Sections</p><a href="#sec-0" class="toc-link">Project 1: Function Approximation Using Shallow Neural Networks</a>
+<a href="#sec-2" class="toc-link">1. Shallow neural network (NumPy, from scratch)</a>
+<a href="#sec-4" class="toc-link">2. Part A — Synthetic target y=sin(x)</a>
+<a href="#sec-7" class="toc-link sub">Contributions of individual hidden neurons (sin x)</a>
+<a href="#sec-9" class="toc-link">3. Part B — Real dataset: Melbourne daily minimum temperature</a>
+<a href="#sec-11" class="toc-link sub">3.1 Preprocessing</a>
+<a href="#sec-16" class="toc-link sub">Contributions of individual hidden neurons (real data)</a>
+<a href="#sec-18" class="toc-link sub">3.2 Five-fold cross-validation (model selection)</a>
+<a href="#sec-21" class="toc-link">4. Bonus — functions of two inputs</a>
+<a href="#sec-23" class="toc-link sub">4b. Real 2-input surface: today&#x27;s temperature = f(day of year, yesterday&#x27;s temperature)</a>
+<a href="#sec-25" class="toc-link">5. Results summary</a>
+<a href="#sec-27" class="toc-link">6. Discussion — how the network builds a complex function from simple parts</a></div>
+   <div class="out-main" id="out-main"><section class="out-sec" id="sec-0">
+<h3>Project 1: Function Approximation Using Shallow Neural Networks</h3>
+<p class="explain"><span>What this section does</span>Project statement: what is being approximated, which data is used and the form of the shallow network. Every hidden neuron produces one simple curve; the network output is the weighted sum of those curves.</p>
+<div class="nb-body"><p><strong>Goal.</strong> Implement a shallow (one-hidden-layer) neural network from scratch and study how the number of hidden neurons and the activation function affect how well it approximates a nonlinear function. We visualize the target, the prediction, and the contribution of each hidden neuron, and explain how the network builds a complex function from simple pieces.</p>
+<p><strong>Data.</strong></p>
+<ol>
+<li><strong>Synthetic</strong> (as suggested): <span class="math">\(y=\sin(x)\)</span>, <span class="math">\(x\in[-2\pi,2\pi]\)</span>, evaluated on unseen <span class="math">\(x\)</span> values.</li>
+<li><strong>Real dataset:</strong> <em>Daily Minimum Temperatures in Melbourne, 1981–1990</em> (3,650 daily readings, source: Australian Bureau of Meteorology; free copy at <code>github.com/jbrownlee/Datasets</code>). The seasonal cycle of temperature is a real, noisy, sine-like nonlinear function of the day of the year, so it is a natural real-world version of the <span class="math">\(\sin(x)\)</span> task.</li>
+<li><strong>Bonus (2 inputs):</strong> synthetic <span class="math">\(f(x_1,x_2)=\sin(x_1)\cos(x_2)\)</span>, plus a real 2-input surface: today's temperature as a function of (day of year, yesterday's temperature).</li>
+</ol>
+<p><strong>Model.</strong></p>
+<div class="math">$$
+\hat y(x)=\sum_{j=1}^{H} v_j\,\sigma(w_j^\top x+b_j)+c
+$$</div>
+<p>Each hidden neuron <span class="math">\(j\)</span> contributes one simple curve <span class="math">\(v_j\,\sigma(w_j^\top x+b_j)\)</span>; the output is their sum.</p>
+<details class="code"><summary>Show code</summary><pre><code>import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib import cm
+np.random.seed(0)
+plt.rcParams.update({&quot;figure.dpi&quot;: 110, &quot;axes.grid&quot;: True, &quot;grid.alpha&quot;: 0.3})</code></pre></details></div></section>
+<section class="out-sec" id="sec-2">
+<h3>1. Shallow neural network (NumPy, from scratch)</h3>
+<p class="explain"><span>What this section does</span>The network is implemented from scratch in NumPy: one hidden layer, a choice of tanh / ReLU / sigmoid activation, mean-squared-error loss, hand-written backpropagation and the Adam optimizer. The contributions() method returns each neuron&#x27;s individual term so it can be plotted.</p>
+<div class="nb-body"><p>One hidden layer, choice of activation, MSE loss, full-batch Adam optimizer, gradients by hand (backpropagation).</p>
+<details class="code"><summary>Show code</summary><pre><code>ACT = {
+    &quot;tanh&quot;:    (np.tanh,                                   lambda z: 1 - np.tanh(z)**2),
+    &quot;relu&quot;:    (lambda z: np.maximum(0, z),                lambda z: (z &gt; 0).astype(float)),
+    &quot;sigmoid&quot;: (lambda z: 1/(1+np.exp(-z)),                lambda z: (1/(1+np.exp(-z)))*(1-1/(1+np.exp(-z)))),
+}
+
+class ShallowNN:
+    def __init__(self, n_in, n_hidden, activation=&quot;tanh&quot;, seed=0):
+        rng = np.random.default_rng(seed)
+        self.act, self.dact = ACT[activation]
+        self.name = activation
+        scale = np.sqrt(2.0 / n_in) if activation == &quot;relu&quot; else np.sqrt(1.0 / n_in)
+        self.W1 = rng.normal(0, 1, (n_in, n_hidden)) * scale * 2   # spread neurons over input range
+        self.b1 = rng.uniform(-2, 2, n_hidden)
+        self.W2 = rng.normal(0, 1, (n_hidden, 1)) / np.sqrt(n_hidden)
+        self.b2 = np.zeros(1)
+
+    def hidden(self, X):                       # activations of each hidden neuron
+        return self.act(X @ self.W1 + self.b1)
+
+    def contributions(self, X):                # v_j * sigma(w_j x + b_j) for every neuron j
+        return self.hidden(X) * self.W2.ravel()
+
+    def predict(self, X):
+        return (self.hidden(X) @ self.W2 + self.b2).ravel()
+
+    def fit(self, X, y, epochs=6000, lr=0.01, verbose=False):
+        y = y.reshape(-1, 1); n = len(X)
+        params = [self.W1, self.b1, self.W2, self.b2]
+        m = [np.zeros_like(p) for p in params]; v = [np.zeros_like(p) for p in params]
+        b1_, b2_, eps = 0.9, 0.999, 1e-8
+        self.loss_history = []
+        for t in range(1, epochs + 1):
+            Z = X @ self.W1 + self.b1; A = self.act(Z)
+            out = A @ self.W2 + self.b2
+            err = out - y
+            self.loss_history.append(float(np.mean(err**2)))
+            d_out = 2 * err / n                          # dL/d out
+            gW2 = A.T @ d_out; gb2 = d_out.sum(0)
+            dZ = (d_out @ self.W2.T) * self.dact(Z)
+            gW1 = X.T @ dZ;   gb1 = dZ.sum(0)
+            for i, (p, g) in enumerate(zip(params, [gW1, gb1, gW2, gb2])):
+                m[i] = b1_*m[i] + (1-b1_)*g; v[i] = b2_*v[i] + (1-b2_)*g*g
+                mh = m[i]/(1-b1_**t); vh = v[i]/(1-b2_**t)
+                p -= lr * mh / (np.sqrt(vh) + eps)
+        return self
+
+mse = lambda a, b: float(np.mean((a - b)**2))
+def r2(y, p): return 1 - np.sum((y-p)**2) / np.sum((y-y.mean())**2)</code></pre></details></div></section>
+<section class="out-sec" id="sec-4">
+<h3>2. Part A — Synthetic target y=sin(x)</h3>
+<p class="explain"><span>What this section does</span>Sanity check on the function suggested in the brief. 200 random training points of sin(x) on [−2π, 2π]; 500 unseen evenly spaced points for testing. 21 networks are trained (7 sizes × 3 activations). With 10 tanh neurons the test error is ≈ 4×10⁻⁶ — practically perfect — while 1–2 neurons cannot follow the wave.</p>
+<div class="nb-body"><p>Train on 200 random points in <span class="math">\([-2\pi,2\pi]\)</span>; test on 500 <strong>unseen</strong> evenly spaced points. Inputs are scaled by <span class="math">\(1/2\pi\)</span> so they lie in <span class="math">\([-1,1]\)</span>.</p>
+<details class="code"><summary>Show code</summary><pre><code>rng = np.random.default_rng(1)
+x_tr = np.sort(rng.uniform(-2*np.pi, 2*np.pi, 200)); y_tr = np.sin(x_tr)
+x_te = np.linspace(-2*np.pi, 2*np.pi, 500);           y_te = np.sin(x_te)
+s = lambda x: (x / (2*np.pi)).reshape(-1, 1)          # input scaling
+
+neurons = [1, 2, 3, 5, 10, 20, 50]
+acts = [&quot;tanh&quot;, &quot;relu&quot;, &quot;sigmoid&quot;]
+resA, modelsA = [], {}
+for a in acts:
+    for h in neurons:
+        net = ShallowNN(1, h, a, seed=0).fit(s(x_tr), y_tr, epochs=6000, lr=0.01)
+        modelsA[(a, h)] = net
+        resA.append(dict(activation=a, hidden=h,
+                         train_MSE=mse(net.predict(s(x_tr)), y_tr),
+                         test_MSE=mse(net.predict(s(x_te)), y_te)))
+resA = pd.DataFrame(resA)
+resA.pivot(index=&quot;hidden&quot;, columns=&quot;activation&quot;, values=&quot;test_MSE&quot;).round(5)</code></pre></details><div class="out-table"><div>
+
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>activation</th>
+      <th>relu</th>
+      <th>sigmoid</th>
+      <th>tanh</th>
+    </tr>
+    <tr>
+      <th>hidden</th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>1</th>
+      <td>0.50294</td>
+      <td>0.35943</td>
+      <td>0.35834</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>0.50294</td>
+      <td>0.28757</td>
+      <td>0.28542</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>0.42782</td>
+      <td>0.00626</td>
+      <td>0.00498</td>
+    </tr>
+    <tr>
+      <th>5</th>
+      <td>0.34403</td>
+      <td>0.01679</td>
+      <td>0.00223</td>
+    </tr>
+    <tr>
+      <th>10</th>
+      <td>0.07346</td>
+      <td>0.00001</td>
+      <td>0.00000</td>
+    </tr>
+    <tr>
+      <th>20</th>
+      <td>0.00210</td>
+      <td>0.00013</td>
+      <td>0.00001</td>
+    </tr>
+    <tr>
+      <th>50</th>
+      <td>0.00034</td>
+      <td>0.00001</td>
+      <td>0.00002</td>
+    </tr>
+  </tbody>
+</table>
+</div></div><details class="code"><summary>Show code</summary><pre><code>fig, axes = plt.subplots(1, 3, figsize=(15, 4), sharey=True)
+for ax, a in zip(axes, acts):
+    ax.plot(x_te, y_te, &quot;k&quot;, lw=3, alpha=0.35, label=&quot;target sin(x)&quot;)
+    for h in [1, 3, 5, 20]:
+        ax.plot(x_te, modelsA[(a, h)].predict(s(x_te)), label=f&quot;{h} neurons&quot;)
+    ax.set_title(f&quot;Activation: {a}&quot;); ax.set_xlabel(&quot;x&quot;)
+axes[0].set_ylabel(&quot;y&quot;); axes[0].legend(fontsize=8)
+plt.suptitle(&quot;sin(x): prediction vs number of hidden neurons (unseen test points)&quot;); plt.tight_layout(); plt.show()
+
+plt.figure(figsize=(6, 4))
+for a in acts:
+    d = resA[resA.activation == a]; plt.semilogy(d.hidden, d.test_MSE, &quot;o-&quot;, label=a)
+plt.xscale(&quot;log&quot;); plt.xlabel(&quot;hidden neurons&quot;); plt.ylabel(&quot;test MSE (log)&quot;)
+plt.title(&quot;sin(x): test error vs hidden neurons&quot;); plt.legend(); plt.show()</code></pre></details><figure class="out-fig"><img src="assets/img/sin-predictions.png" alt="sin(x): prediction vs number of hidden neurons" loading="lazy" data-zoom><figcaption>sin(x): prediction vs number of hidden neurons</figcaption></figure>
+<figure class="out-fig"><img src="assets/img/sin-error.png" alt="sin(x): test error vs hidden neurons (log scale)" loading="lazy" data-zoom><figcaption>sin(x): test error vs hidden neurons (log scale)</figcaption></figure></div></section>
+<section class="out-sec" id="sec-7">
+<h3>Contributions of individual hidden neurons (sin x)</h3>
+<p class="explain"><span>What this section does</span>Each thin line is a single neuron&#x27;s output v·σ(wx+b). None of them looks like a sine wave, but their sum (dashed) matches the target. tanh/sigmoid neurons are S-shaped steps; ReLU neurons are straight-line hinges.</p>
+<div class="nb-body"><p>Each thin line is one neuron's term <span class="math">\(v_j\,\sigma(w_jx+b_j)\)</span>. The dashed line is their sum plus bias = the network output.</p>
+<details class="code"><summary>Show code</summary><pre><code>def plot_contrib(net, X, x_plot, target=None, title=&quot;&quot;, ax=None, xlabel=&quot;x&quot;):
+    ax = ax or plt.gca()
+    C = net.contributions(X)
+    for j in range(C.shape[1]):
+        ax.plot(x_plot, C[:, j], lw=1.2, alpha=0.8, label=f&quot;neuron {j+1}&quot;)
+    if target is not None:
+        ax.plot(x_plot, target, &quot;k&quot;, lw=3, alpha=0.3, label=&quot;target&quot;)
+    ax.plot(x_plot, net.predict(X), &quot;k--&quot;, lw=2, label=&quot;sum = output&quot;)
+    ax.set_title(title); ax.set_xlabel(xlabel)
+
+fig, axes = plt.subplots(1, 3, figsize=(16, 4.5))
+for ax, a in zip(axes, acts):
+    plot_contrib(modelsA[(a, 5)], s(x_te), x_te, y_te, f&quot;5 {a} neurons&quot;, ax)
+axes[0].legend(fontsize=7, loc=&quot;lower left&quot;); plt.tight_layout(); plt.show()</code></pre></details><figure class="out-fig"><img src="assets/img/sin-contributions.png" alt="sin(x): contribution of each of 5 hidden neurons" loading="lazy" data-zoom><figcaption>sin(x): contribution of each of 5 hidden neurons</figcaption></figure></div></section>
+<section class="out-sec" id="sec-9">
+<h3>3. Part B — Real dataset: Melbourne daily minimum temperature</h3>
+<p class="explain"><span>What this section does</span>The real dataset is loaded: 3,650 daily minimum temperatures for Melbourne (Australian Bureau of Meteorology). Input = day of the year, target = temperature. The seasonal cycle is a noisy, sine-like real function.</p>
+<div class="nb-body"><p><strong>Input</strong> <span class="math">\(x\)</span>: day of the year (1–365), mapped to <span class="math">\([-1,1]\)</span>. <strong>Target</strong> <span class="math">\(y\)</span>: daily minimum temperature (°C), standardized for training.</p>
+<p><strong>Split:</strong> train on 1981–1988, test on <strong>unseen years 1989–1990</strong> (this is the &quot;additional unseen x values&quot; requirement on real data).</p>
+<p>Real data contains day-to-day weather noise that no function of the date can predict, so the best achievable error is far from zero. As a reference we also fit the classic <em>harmonic</em> model <span class="math">\(a+b\sin(2\pi d/365)+c\cos(2\pi d/365)\)</span>.</p>
+<details class="code"><summary>Show code</summary><pre><code>URL = &quot;https://raw.githubusercontent.com/jbrownlee/Datasets/master/daily-min-temperatures.csv&quot;
+try:
+    df = pd.read_csv(&quot;data/daily-min-temperatures.csv&quot;)
+except FileNotFoundError:
+    df = pd.read_csv(URL)
+df[&quot;Date&quot;] = pd.to_datetime(df[&quot;Date&quot;]); df[&quot;Temp&quot;] = pd.to_numeric(df[&quot;Temp&quot;], errors=&quot;coerce&quot;)
+df = df.dropna().reset_index(drop=True)
+df[&quot;doy&quot;] = df.Date.dt.dayofyear.clip(upper=365)
+print(df.shape); print(df.describe().round(2))
+
+plt.figure(figsize=(13, 3.5)); plt.plot(df.Date, df.Temp, lw=0.6)
+plt.title(&quot;Daily minimum temperature, Melbourne 1981–1990&quot;); plt.ylabel(&quot;°C&quot;); plt.show()</code></pre></details><pre class="out-text">(3650, 3)
+                      Date     Temp      doy
+count                 3650  3650.00  3650.00
+mean   1985-12-31 07:12:00    11.18   183.00
+min    1981-01-01 00:00:00     0.00     1.00
+25%    1983-07-02 06:00:00     8.30    92.00
+50%    1985-12-31 12:00:00    11.00   183.00
+75%    1988-06-30 18:00:00    14.00   274.00
+max    1990-12-31 00:00:00    26.30   365.00
+std                    NaN     4.07   105.38
+</pre>
+<figure class="out-fig"><img src="assets/img/temp-raw.png" alt="Raw data: daily minimum temperature, Melbourne 1981–1990" loading="lazy" data-zoom><figcaption>Raw data: daily minimum temperature, Melbourne 1981–1990</figcaption></figure></div></section>
+<section class="out-sec" id="sec-11">
+<h3>3.1 Preprocessing</h3>
+<p class="explain"><span>What this section does</span>Data checks and cleaning. No NaNs or duplicates; two missing calendar days (31 Dec 1984 and 1988) are filled by linear interpolation; 13 IQR outliers (0.36%) are kept as real hot-weather extremes; day 366 is merged into 365. Then the data is split by year (train 1981–88, test 1989–90), the input is mapped to [−1, 1] and the target standardised with training statistics only. A harmonic sine-curve baseline is fitted for reference (test MSE 6.66 °C², R² 0.60). The 21-network experiment is then repeated on real data: error falls from 1 to 2 neurons and then stays flat at R² ≈ 0.61 — the rest is day-to-day weather noise.</p>
+<div class="nb-body"><p>Steps applied before any model sees the data:</p>
+<ol>
+<li><strong>Type conversion</strong> — parse <code>Date</code> as a date and <code>Temp</code> as a number (any non-numeric entry becomes missing).</li>
+<li><strong>Missing values and duplicates</strong> — count NaNs and duplicate dates.</li>
+<li><strong>Missing calendar days</strong> — re-index to a complete daily calendar and fill any missing day by linear interpolation between its neighbours (temperature changes smoothly from one day to the next).</li>
+<li><strong>Outlier check</strong> — flag values outside the IQR fences <span class="math">\([Q_1-1.5\,IQR,\;Q_3+1.5\,IQR]\)</span>. These are real weather extremes, not recording errors, so they are <strong>reported, not removed</strong>.</li>
+<li><strong>Feature engineering</strong> — day of year (1–366); 31 Dec of a leap year (day 366) is merged into day 365 so every year has the same 365-day cycle.</li>
+<li><strong>Scaling</strong> — input day mapped to <span class="math">\([-1,1]\)</span>; target standardised (z-score) using the mean and std of the <strong>training data only</strong>, so no information leaks from the test years (or, in cross-validation, from the validation fold).</li>
+</ol>
+<details class="code"><summary>Show code</summary><pre><code>print(&quot;Rows:&quot;, len(df), &quot;| NaN per column:&quot;, df.isna().sum().to_dict(), &quot;| duplicate dates:&quot;, df.Date.duplicated().sum())
+
+# 3) complete daily calendar + interpolation of gaps
+full = pd.date_range(df.Date.min(), df.Date.max(), freq=&quot;D&quot;)
+missing = full.difference(df.Date)
+print(&quot;Missing calendar days:&quot;, [d.date() for d in missing])
+df = (df.drop_duplicates(&quot;Date&quot;).set_index(&quot;Date&quot;).reindex(full)
+        .rename_axis(&quot;Date&quot;).reset_index())
+df[&quot;Temp&quot;] = df[&quot;Temp&quot;].interpolate(method=&quot;linear&quot;)
+print(&quot;Filled values:&quot;, [(d.date(), round(t, 2)) for d, t in df.loc[df.Date.isin(missing), [&quot;Date&quot;, &quot;Temp&quot;]].itertuples(index=False)])
+
+# 4) outlier check (IQR rule)
+q1, q3 = df.Temp.quantile([0.25, 0.75]); iqr = q3 - q1
+lo, hi = q1 - 1.5*iqr, q3 + 1.5*iqr
+out = df[(df.Temp &lt; lo) | (df.Temp &gt; hi)]
+print(f&quot;IQR fences: [{lo:.1f}, {hi:.1f}] °C -&gt; {len(out)} outliers ({100*len(out)/len(df):.2f}%), kept as real extremes&quot;)
+
+# 5) feature engineering
+df[&quot;doy&quot;] = df.Date.dt.dayofyear.clip(upper=365)
+print(&quot;Final shape:&quot;, df.shape)
+
+fig, ax = plt.subplots(1, 3, figsize=(15, 3.6))
+ax[0].hist(df.Temp, bins=40, color=&quot;steelblue&quot;); ax[0].axvline(lo, c=&quot;r&quot;, ls=&quot;--&quot;); ax[0].axvline(hi, c=&quot;r&quot;, ls=&quot;--&quot;)
+ax[0].set_title(&quot;Temperature distribution (red = IQR fences)&quot;); ax[0].set_xlabel(&quot;°C&quot;)
+ax[1].boxplot([df[df.Date.dt.month == m].Temp for m in range(1, 13)]); ax[1].set_title(&quot;By month&quot;); ax[1].set_xlabel(&quot;month&quot;)
+ax[2].scatter(df.doy, df.Temp, s=2, alpha=0.3); ax[2].scatter(out.doy, out.Temp, s=8, c=&quot;r&quot;, label=&quot;IQR outliers&quot;)
+ax[2].set_title(&quot;Temperature vs day of year&quot;); ax[2].set_xlabel(&quot;day of year&quot;); ax[2].legend()
+plt.tight_layout(); plt.show()</code></pre></details><pre class="out-text">Rows: 3650 | NaN per column: {&#x27;Date&#x27;: 0, &#x27;Temp&#x27;: 0, &#x27;doy&#x27;: 0} | duplicate dates: 0
+Missing calendar days: [datetime.date(1984, 12, 31), datetime.date(1988, 12, 31)]
+Filled values: [(datetime.date(1984, 12, 31), 14.85), (datetime.date(1988, 12, 31), 14.2)]
+IQR fences: [-0.2, 22.5] °C -&gt; 13 outliers (0.36%), kept as real extremes
+Final shape: (3652, 3)
+</pre>
+<figure class="out-fig"><img src="assets/img/preprocessing.png" alt="Preprocessing: distribution, monthly spread, IQR outliers" loading="lazy" data-zoom><figcaption>Preprocessing: distribution, monthly spread, IQR outliers</figcaption></figure><details class="code"><summary>Show code</summary><pre><code>train = df[df.Date.dt.year &lt;= 1988]; test = df[df.Date.dt.year &gt;= 1989]
+sx = lambda d: ((d - 183) / 182).to_numpy().reshape(-1, 1) if hasattr(d, &quot;to_numpy&quot;) else ((d - 183) / 182).reshape(-1, 1)
+mu, sd = train.Temp.mean(), train.Temp.std()
+Xtr, ytr = sx(train.doy), ((train.Temp - mu) / sd).to_numpy()
+Xte, yte = sx(test.doy),  ((test.Temp - mu) / sd).to_numpy()
+to_c = lambda z: z * sd + mu                       # back to °C
+
+# harmonic (sine) baseline via least squares
+def harm(d): w = 2*np.pi*np.asarray(d)/365; return np.c_[np.ones(len(w)), np.sin(w), np.cos(w)]
+coef, *_ = np.linalg.lstsq(harm(train.doy), train.Temp, rcond=None)
+base_pred = harm(test.doy) @ coef
+print(f&quot;Harmonic baseline  test MSE = {mse(base_pred, test.Temp):.3f} °C²   R² = {r2(test.Temp.to_numpy(), base_pred):.3f}&quot;)
+print(f&quot;Predict-the-mean   test MSE = {mse(np.full(len(test), mu), test.Temp):.3f} °C²&quot;)</code></pre></details><pre class="out-text">Harmonic baseline  test MSE = 6.662 °C²   R² = 0.604
+Predict-the-mean   test MSE = 16.969 °C²
+</pre><details class="code"><summary>Show code</summary><pre><code>resB, modelsB = [], {}
+for a in acts:
+    for h in neurons:
+        net = ShallowNN(1, h, a, seed=0).fit(Xtr, ytr, epochs=3000, lr=0.01)
+        modelsB[(a, h)] = net
+        p_tr, p_te = to_c(net.predict(Xtr)), to_c(net.predict(Xte))
+        resB.append(dict(activation=a, hidden=h,
+                         train_MSE=mse(p_tr, train.Temp.to_numpy()),
+                         test_MSE=mse(p_te, test.Temp.to_numpy()),
+                         test_R2=r2(test.Temp.to_numpy(), p_te)))
+resB = pd.DataFrame(resB)
+display(resB.pivot(index=&quot;hidden&quot;, columns=&quot;activation&quot;, values=&quot;test_MSE&quot;).round(3))
+display(resB.pivot(index=&quot;hidden&quot;, columns=&quot;activation&quot;, values=&quot;test_R2&quot;).round(3))</code></pre></details><div class="out-table"><div>
+
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>activation</th>
+      <th>relu</th>
+      <th>sigmoid</th>
+      <th>tanh</th>
+    </tr>
+    <tr>
+      <th>hidden</th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>1</th>
+      <td>16.969</td>
+      <td>10.731</td>
+      <td>10.680</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>16.969</td>
+      <td>6.521</td>
+      <td>6.523</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>15.466</td>
+      <td>6.535</td>
+      <td>6.488</td>
+    </tr>
+    <tr>
+      <th>5</th>
+      <td>6.683</td>
+      <td>6.544</td>
+      <td>6.520</td>
+    </tr>
+    <tr>
+      <th>10</th>
+      <td>6.548</td>
+      <td>6.513</td>
+      <td>6.521</td>
+    </tr>
+    <tr>
+      <th>20</th>
+      <td>6.609</td>
+      <td>6.496</td>
+      <td>6.541</td>
+    </tr>
+    <tr>
+      <th>50</th>
+      <td>6.547</td>
+      <td>6.536</td>
+      <td>6.530</td>
+    </tr>
+  </tbody>
+</table>
+</div></div>
+<div class="out-table"><div>
+
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>activation</th>
+      <th>relu</th>
+      <th>sigmoid</th>
+      <th>tanh</th>
+    </tr>
+    <tr>
+      <th>hidden</th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>1</th>
+      <td>-0.008</td>
+      <td>0.363</td>
+      <td>0.366</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>-0.008</td>
+      <td>0.613</td>
+      <td>0.613</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>0.082</td>
+      <td>0.612</td>
+      <td>0.615</td>
+    </tr>
+    <tr>
+      <th>5</th>
+      <td>0.603</td>
+      <td>0.611</td>
+      <td>0.613</td>
+    </tr>
+    <tr>
+      <th>10</th>
+      <td>0.611</td>
+      <td>0.613</td>
+      <td>0.613</td>
+    </tr>
+    <tr>
+      <th>20</th>
+      <td>0.608</td>
+      <td>0.614</td>
+      <td>0.612</td>
+    </tr>
+    <tr>
+      <th>50</th>
+      <td>0.611</td>
+      <td>0.612</td>
+      <td>0.612</td>
+    </tr>
+  </tbody>
+</table>
+</div></div><details class="code"><summary>Show code</summary><pre><code>d_grid = np.arange(1, 366); Xg = sx(d_grid)
+fig, axes = plt.subplots(1, 3, figsize=(16, 4.3), sharey=True)
+for ax, a in zip(axes, acts):
+    ax.scatter(test.doy, test.Temp, s=4, c=&quot;grey&quot;, alpha=0.35, label=&quot;test data 1989–90&quot;)
+    ax.plot(d_grid, harm(d_grid) @ coef, &quot;k:&quot;, lw=2, label=&quot;harmonic baseline&quot;)
+    for h in [1, 3, 10, 50]:
+        ax.plot(d_grid, to_c(modelsB[(a, h)].predict(Xg)), lw=2, label=f&quot;{h} neurons&quot;)
+    ax.set_title(f&quot;Activation: {a}&quot;); ax.set_xlabel(&quot;day of year&quot;)
+axes[0].set_ylabel(&quot;min temperature (°C)&quot;); axes[0].legend(fontsize=7)
+plt.suptitle(&quot;Real data: learned seasonal function vs number of hidden neurons&quot;); plt.tight_layout(); plt.show()
+
+fig, ax = plt.subplots(1, 2, figsize=(12, 4))
+for a in acts:
+    d = resB[resB.activation == a]
+    ax[0].plot(d.hidden, d.train_MSE, &quot;o-&quot;, label=a); ax[1].plot(d.hidden, d.test_MSE, &quot;o-&quot;, label=a)
+ax[1].axhline(mse(base_pred, test.Temp), color=&quot;k&quot;, ls=&quot;:&quot;, label=&quot;harmonic baseline&quot;)
+for k, t in enumerate([&quot;train MSE (°C²)&quot;, &quot;test MSE on unseen years (°C²)&quot;]):
+    ax[k].set_xscale(&quot;log&quot;); ax[k].set_xlabel(&quot;hidden neurons&quot;); ax[k].set_title(t); ax[k].legend()
+plt.tight_layout(); plt.show()</code></pre></details><figure class="out-fig"><img src="assets/img/temp-learned.png" alt="Real data: learned seasonal curve vs number of neurons" loading="lazy" data-zoom><figcaption>Real data: learned seasonal curve vs number of neurons</figcaption></figure>
+<figure class="out-fig"><img src="assets/img/temp-mse.png" alt="Real data: train and test MSE vs hidden neurons" loading="lazy" data-zoom><figcaption>Real data: train and test MSE vs hidden neurons</figcaption></figure></div></section>
+<section class="out-sec" id="sec-16">
+<h3>Contributions of individual hidden neurons (real data)</h3>
+<p class="explain"><span>What this section does</span>Neuron contributions on real data: a few smooth steps combine into one seasonal hump. The loss curve shows Adam converging smoothly.</p>
+<div class="nb-body"><details class="code"><summary>Show code</summary><pre><code>fig, axes = plt.subplots(1, 3, figsize=(16, 4.5))
+for ax, a in zip(axes, acts):
+    net = modelsB[(a, 5)]
+    plot_contrib(net, Xg, d_grid, None, f&quot;5 {a} neurons (standardized units)&quot;, ax, &quot;day of year&quot;)
+axes[0].legend(fontsize=7); plt.tight_layout(); plt.show()
+
+net = modelsB[(&quot;tanh&quot;, 3)]
+plt.figure(figsize=(7, 3.5)); plt.plot(net.loss_history); plt.yscale(&quot;log&quot;)
+plt.title(&quot;Training loss curve (tanh, 3 neurons)&quot;); plt.xlabel(&quot;epoch&quot;); plt.ylabel(&quot;MSE (standardized)&quot;); plt.show()</code></pre></details><figure class="out-fig"><img src="assets/img/temp-contributions.png" alt="Real data: contribution of each of 5 hidden neurons" loading="lazy" data-zoom><figcaption>Real data: contribution of each of 5 hidden neurons</figcaption></figure>
+<figure class="out-fig"><img src="assets/img/loss-curve.png" alt="Training loss curve (tanh, 3 neurons)" loading="lazy" data-zoom><figcaption>Training loss curve (tanh, 3 neurons)</figcaption></figure></div></section>
+<section class="out-sec" id="sec-18">
+<h3>3.2 Five-fold cross-validation (model selection)</h3>
+<p class="explain"><span>What this section does</span>Model selection without touching the test years: 5-fold cross-validation on 1981–88 for every size × activation, with the scaler refit inside each fold. The lowest mean CV error is tanh-10, but the one-standard-error rule picks the simpler sigmoid-2. Retrained on all training years it scores test MSE 6.52 °C², R² 0.613 — better than the harmonic baseline.</p>
+<div class="nb-body"><p>The test years (1989–90) should be used only once, at the end. To <strong>choose</strong> the number of hidden neurons and the activation we use 5-fold cross-validation on the training years (1981–88):</p>
+<ul>
+<li>shuffle the training days and split them into 5 equal folds;</li>
+<li>for each fold: train on the other 4 folds, validate on this fold; the target scaler (mean/std) is refit on the 4 training folds each time, so the validation fold never leaks into preprocessing;</li>
+<li>report the mean ± std of the validation MSE over the 5 folds;</li>
+<li>pick the configuration with the lowest mean CV error (ties within one standard error → the smaller network), retrain it on all training years, and evaluate it once on the unseen test years.</li>
+</ul>
+<details class="code"><summary>Show code</summary><pre><code>def kfold_indices(n, k=5, seed=42):
+    idx = np.random.default_rng(seed).permutation(n)
+    return np.array_split(idx, k)
+
+def cross_validate(X, y_raw, hidden, activation, k=5, epochs=3000, lr=0.01):
+    folds, scores = kfold_indices(len(X), k), []
+    for i in range(k):
+        va = folds[i]; tr = np.concatenate([folds[j] for j in range(k) if j != i])
+        m_, s_ = y_raw[tr].mean(), y_raw[tr].std()            # scaler fit on training folds only
+        net = ShallowNN(X.shape[1], hidden, activation, seed=0).fit(X[tr], (y_raw[tr] - m_) / s_, epochs=epochs, lr=lr)
+        scores.append(mse(net.predict(X[va]) * s_ + m_, y_raw[va]))
+    return np.array(scores)
+
+y_train_c = train.Temp.to_numpy()
+cv_rows, cv_folds = [], {}
+for a in acts:
+    for h in neurons:
+        sc = cross_validate(Xtr, y_train_c, h, a)
+        cv_folds[(a, h)] = sc
+        cv_rows.append(dict(activation=a, hidden=h, cv_mean=sc.mean(), cv_std=sc.std(), cv_se=sc.std()/np.sqrt(len(sc))))
+cv = pd.DataFrame(cv_rows)
+cv[&quot;cv (mean ± std)&quot;] = cv.cv_mean.round(3).astype(str) + &quot; ± &quot; + cv.cv_std.round(3).astype(str)
+cv.pivot(index=&quot;hidden&quot;, columns=&quot;activation&quot;, values=&quot;cv (mean ± std)&quot;)</code></pre></details><div class="out-table"><div>
+
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>activation</th>
+      <th>relu</th>
+      <th>sigmoid</th>
+      <th>tanh</th>
+    </tr>
+    <tr>
+      <th>hidden</th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>1</th>
+      <td>16.505 ± 1.884</td>
+      <td>11.513 ± 1.145</td>
+      <td>11.474 ± 1.139</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>16.505 ± 1.884</td>
+      <td>7.871 ± 0.643</td>
+      <td>7.875 ± 0.649</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>15.444 ± 1.725</td>
+      <td>7.887 ± 0.648</td>
+      <td>7.88 ± 0.643</td>
+    </tr>
+    <tr>
+      <th>5</th>
+      <td>7.906 ± 0.619</td>
+      <td>7.885 ± 0.655</td>
+      <td>7.866 ± 0.646</td>
+    </tr>
+    <tr>
+      <th>10</th>
+      <td>7.859 ± 0.615</td>
+      <td>7.871 ± 0.646</td>
+      <td>7.858 ± 0.649</td>
+    </tr>
+    <tr>
+      <th>20</th>
+      <td>7.877 ± 0.639</td>
+      <td>7.875 ± 0.646</td>
+      <td>7.866 ± 0.65</td>
+    </tr>
+    <tr>
+      <th>50</th>
+      <td>7.86 ± 0.63</td>
+      <td>7.863 ± 0.644</td>
+      <td>7.862 ± 0.644</td>
+    </tr>
+  </tbody>
+</table>
+</div></div><details class="code"><summary>Show code</summary><pre><code>fig, ax = plt.subplots(1, 2, figsize=(13, 4))
+for a in acts:
+    d = cv[cv.activation == a]
+    ax[0].errorbar(d.hidden, d.cv_mean, yerr=d.cv_std, fmt=&quot;o-&quot;, capsize=4, label=a)
+ax[0].set_xscale(&quot;log&quot;); ax[0].set_xlabel(&quot;hidden neurons&quot;); ax[0].set_ylabel(&quot;validation MSE (°C²)&quot;)
+ax[0].set_title(&quot;5-fold CV error (mean ± std)&quot;); ax[0].legend()
+ax[0].set_ylim(cv.cv_mean.min() - 0.5, min(cv.cv_mean.max() + 0.5, 12))
+keys = [(&quot;tanh&quot;, h) for h in neurons]
+ax[1].boxplot([cv_folds[k] for k in keys]); ax[1].set_xticks(range(1, len(keys)+1), [str(h) for _, h in keys])
+ax[1].set_xlabel(&quot;hidden neurons (tanh)&quot;); ax[1].set_ylabel(&quot;fold MSE (°C²)&quot;); ax[1].set_title(&quot;Spread across the 5 folds (tanh)&quot;)
+plt.tight_layout(); plt.show()
+
+# selection: lowest mean CV error, then the smallest network within one standard error of it
+best = cv.loc[cv.cv_mean.idxmin()]
+cands = cv[cv.cv_mean &lt;= best.cv_mean + best.cv_se].sort_values([&quot;hidden&quot;, &quot;cv_mean&quot;])
+chosen = cands.iloc[0]
+print(f&quot;Lowest CV error : {best.activation}, {int(best.hidden)} neurons -&gt; {best.cv_mean:.3f} ± {best.cv_std:.3f}&quot;)
+print(f&quot;Chosen (1-SE rule): {chosen.activation}, {int(chosen.hidden)} neurons -&gt; {chosen.cv_mean:.3f} ± {chosen.cv_std:.3f}&quot;)
+
+final = ShallowNN(1, int(chosen.hidden), chosen.activation, seed=0).fit(Xtr, ytr, epochs=3000, lr=0.01)
+p_final = to_c(final.predict(Xte))
+print(f&quot;\nFinal model on unseen test years 1989–90: MSE = {mse(p_final, test.Temp.to_numpy()):.3f} °C², &quot;
+      f&quot;R² = {r2(test.Temp.to_numpy(), p_final):.3f}&quot;)
+print(f&quot;Harmonic baseline on same test years  : MSE = {mse(base_pred, test.Temp):.3f} °C²&quot;)</code></pre></details><figure class="out-fig"><img src="assets/img/cross-validation.png" alt="5-fold cross-validation error and fold spread" loading="lazy" data-zoom><figcaption>5-fold cross-validation error and fold spread</figcaption></figure>
+<pre class="out-text">Lowest CV error : tanh, 10 neurons -&gt; 7.858 ± 0.649
+Chosen (1-SE rule): sigmoid, 2 neurons -&gt; 7.871 ± 0.643
+</pre>
+<pre class="out-text">
+Final model on unseen test years 1989–90: MSE = 6.521 °C², R² = 0.613
+Harmonic baseline on same test years  : MSE = 6.662 °C²
+</pre></div></section>
+<section class="out-sec" id="sec-21">
+<h3>4. Bonus — functions of two inputs</h3>
+<p class="explain"><span>What this section does</span>Bonus with two inputs. In 2-D each neuron is a ridge. 10 neurons give a rough surface (MSE 0.11), 50 neurons reproduce sin(x1)·cos(x2) almost exactly (MSE 0.0007); 150 neurons need more training than the same 8,000 epochs.</p>
+<div class="nb-body"><h3>4a. Synthetic <span class="math">\(f(x_1,x_2)=\sin(x_1)\cos(x_2)\)</span> on <span class="math">\([-2\pi,2\pi]^2\)</span></h3>
+<details class="code"><summary>Show code</summary><pre><code>rng = np.random.default_rng(2)
+X2 = rng.uniform(-2*np.pi, 2*np.pi, (2000, 2)); y2 = np.sin(X2[:, 0]) * np.cos(X2[:, 1])
+g = np.linspace(-2*np.pi, 2*np.pi, 60); G1, G2 = np.meshgrid(g, g)
+Xg2 = np.c_[G1.ravel(), G2.ravel()]; Yg2 = np.sin(G1) * np.cos(G2)
+sc2 = lambda X: X / (2*np.pi)
+
+res2 = {}
+for h in [10, 50, 150]:
+    net = ShallowNN(2, h, &quot;tanh&quot;, seed=0).fit(sc2(X2), y2, epochs=8000, lr=0.01)
+    res2[h] = net
+    print(f&quot;tanh, {h:3d} neurons: test MSE on unseen grid = {mse(net.predict(sc2(Xg2)), Yg2.ravel()):.4f}&quot;)
+
+fig = plt.figure(figsize=(17, 4.5))
+ax = fig.add_subplot(1, 4, 1, projection=&quot;3d&quot;); ax.plot_surface(G1, G2, Yg2, cmap=cm.viridis); ax.set_title(&quot;target sin(x1)cos(x2)&quot;)
+for k, h in enumerate([10, 50, 150]):
+    ax = fig.add_subplot(1, 4, k+2, projection=&quot;3d&quot;)
+    ax.plot_surface(G1, G2, res2[h].predict(sc2(Xg2)).reshape(G1.shape), cmap=cm.viridis)
+    ax.set_title(f&quot;learned, {h} tanh neurons&quot;)
+plt.tight_layout(); plt.show()
+
+# what single 2-D neurons look like: each is a &#x27;ridge&#x27; (a sigmoid-shaped step along one direction)
+net = res2[50]; Cg = net.contributions(sc2(Xg2))
+top = np.argsort(-np.abs(Cg).max(0))[:4]
+fig, axes = plt.subplots(1, 4, figsize=(16, 3.6))
+for ax, j in zip(axes, top):
+    im = ax.contourf(G1, G2, Cg[:, j].reshape(G1.shape), 20, cmap=&quot;coolwarm&quot;); ax.set_title(f&quot;neuron {j+1} contribution&quot;)
+    plt.colorbar(im, ax=ax)
+plt.suptitle(&quot;Individual 2-D hidden neurons are ridges; the surface is a sum of many ridges&quot;); plt.tight_layout(); plt.show()</code></pre></details><pre class="out-text">tanh,  10 neurons: test MSE on unseen grid = 0.1125
+</pre>
+<pre class="out-text">tanh,  50 neurons: test MSE on unseen grid = 0.0007
+</pre>
+<pre class="out-text">tanh, 150 neurons: test MSE on unseen grid = 0.0036
+</pre>
+<figure class="out-fig"><img src="assets/img/surface-sincos.png" alt="Bonus: learned sin(x1)·cos(x2) surface, 10 / 50 / 150 neurons" loading="lazy" data-zoom><figcaption>Bonus: learned sin(x1)·cos(x2) surface, 10 / 50 / 150 neurons</figcaption></figure>
+<figure class="out-fig"><img src="assets/img/neuron-ridges.png" alt="Bonus: single 2-D hidden neurons are ridges" loading="lazy" data-zoom><figcaption>Bonus: single 2-D hidden neurons are ridges</figcaption></figure></div></section>
+<section class="out-sec" id="sec-23">
+<h3>4b. Real 2-input surface: today&#x27;s temperature = f(day of year, yesterday&#x27;s temperature)</h3>
+<p class="explain"><span>What this section does</span>Real two-input surface: adding yesterday&#x27;s temperature as a second input lowers test error from 6.49 to 4.55 °C² (R² 0.61 → 0.73), because weather persists from day to day.</p>
+<div class="nb-body"><p>Same Melbourne data. Adding yesterday's temperature captures part of the weather &quot;persistence&quot; that the date alone cannot.</p>
+<details class="code"><summary>Show code</summary><pre><code>df[&quot;prev&quot;] = df.Temp.shift(1); d2 = df.dropna()
+tr2, te2 = d2[d2.Date.dt.year &lt;= 1988], d2[d2.Date.dt.year &gt;= 1989]
+def feats(d): return np.c_[(d.doy - 183) / 182, (d.prev - mu) / sd]
+net2 = ShallowNN(2, 20, &quot;tanh&quot;, seed=0).fit(feats(tr2), ((tr2.Temp - mu) / sd).to_numpy(), epochs=3000, lr=0.01)
+p2 = to_c(net2.predict(feats(te2)))
+print(f&quot;2-input model  test MSE = {mse(p2, te2.Temp.to_numpy()):.3f} °C²   R² = {r2(te2.Temp.to_numpy(), p2):.3f}&quot;)
+print(f&quot;(1-input best  test MSE = {resB.test_MSE.min():.3f} °C²)&quot;)
+
+D, P = np.meshgrid(np.arange(1, 366, 4), np.linspace(d2.prev.min(), d2.prev.max(), 50))
+grid = pd.DataFrame({&quot;doy&quot;: D.ravel(), &quot;prev&quot;: P.ravel()})
+Z = to_c(net2.predict(feats(grid))).reshape(D.shape)
+fig = plt.figure(figsize=(13, 5))
+ax = fig.add_subplot(1, 2, 1, projection=&quot;3d&quot;); ax.plot_surface(D, P, Z, cmap=cm.coolwarm)
+ax.set_xlabel(&quot;day of year&quot;); ax.set_ylabel(&quot;yesterday (°C)&quot;); ax.set_zlabel(&quot;today (°C)&quot;); ax.set_title(&quot;Learned surface&quot;)
+ax = fig.add_subplot(1, 2, 2); cs = ax.contourf(D, P, Z, 20, cmap=cm.coolwarm); plt.colorbar(cs, ax=ax, label=&quot;predicted today (°C)&quot;)
+ax.scatter(te2.doy, te2.prev, s=3, c=&quot;k&quot;, alpha=0.25); ax.set_xlabel(&quot;day of year&quot;); ax.set_ylabel(&quot;yesterday (°C)&quot;)
+ax.set_title(&quot;Top view with test points&quot;); plt.tight_layout(); plt.show()</code></pre></details><pre class="out-text">2-input model  test MSE = 4.552 °C²   R² = 0.730
+(1-input best  test MSE = 6.488 °C²)
+</pre>
+<figure class="out-fig"><img src="assets/img/surface-temperature.png" alt="Bonus: today&#x27;s temp = f(day of year, yesterday&#x27;s temp)" loading="lazy" data-zoom><figcaption>Bonus: today&#x27;s temp = f(day of year, yesterday&#x27;s temp)</figcaption></figure></div></section>
+<section class="out-sec" id="sec-25">
+<h3>5. Results summary</h3>
+<p class="explain"><span>What this section does</span>Best configuration per activation for both tasks, and the configuration chosen by cross-validation.</p>
+<div class="nb-body"><details class="code"><summary>Show code</summary><pre><code>bestA = resA.loc[resA.groupby(&quot;activation&quot;).test_MSE.idxmin()][[&quot;activation&quot;, &quot;hidden&quot;, &quot;test_MSE&quot;]]
+bestB = resB.loc[resB.groupby(&quot;activation&quot;).test_MSE.idxmin()][[&quot;activation&quot;, &quot;hidden&quot;, &quot;test_MSE&quot;, &quot;test_R2&quot;]]
+print(&quot;sin(x) — best per activation:&quot;); print(bestA.round(6).to_string(index=False))
+print(&quot;\nMelbourne temperature — best per activation:&quot;); print(bestB.round(3).to_string(index=False))
+print(f&quot;\n5-fold CV selected: {chosen.activation}, {int(chosen.hidden)} neurons &quot;
+      f&quot;(CV MSE {chosen.cv_mean:.3f} ± {chosen.cv_std:.3f}) -&gt; test MSE {mse(p_final, test.Temp.to_numpy()):.3f}&quot;)</code></pre></details><pre class="out-text">sin(x) — best per activation:
+activation  hidden  test_MSE
+      relu      50  0.000337
+   sigmoid      10  0.000008
+      tanh      10  0.000004
+
+Melbourne temperature — best per activation:
+activation  hidden  test_MSE  test_R2
+      relu      50     6.547    0.611
+   sigmoid      20     6.496    0.614
+      tanh       3     6.488    0.615
+
+5-fold CV selected: sigmoid, 2 neurons (CV MSE 7.871 ± 0.643) -&gt; test MSE 6.521
+</pre></div></section>
+<section class="out-sec" id="sec-27">
+<h3>6. Discussion — how the network builds a complex function from simple parts</h3>
+<p class="explain"><span>What this section does</span>Written interpretation of all results: how neurons combine, the effect of neuron count and activation, dying ReLU, two-input behaviour, preprocessing and cross-validation.</p>
+<div class="nb-body"><p><strong>1. Each hidden neuron is a simple shape.</strong> A neuron computes <span class="math">\(v_j\,\sigma(w_jx+b_j)\)</span>:</p>
+<ul>
+<li><em>tanh / sigmoid</em>: a smooth S-shaped step; <span class="math">\(w_j\)</span> sets steepness, <span class="math">\(-b_j/w_j\)</span> sets where the step sits, <span class="math">\(v_j\)</span> sets height and sign.</li>
+<li><em>ReLU</em>: a &quot;hinge&quot; — flat on one side, a straight line on the other, with the kink at <span class="math">\(x=-b_j/w_j\)</span>.</li>
+</ul>
+<p><strong>2. The output is a weighted sum.</strong> Adding S-steps going up and down produces bumps; adding hinges produces a piecewise-linear curve. The contribution plots show exactly this: no single neuron looks like <span class="math">\(\sin(x)\)</span>, but their sum does. This is the idea behind the Universal Approximation Theorem — one hidden layer with enough neurons can approximate any continuous function on a bounded interval.</p>
+<p><strong>3. Effect of the number of hidden neurons.</strong></p>
+<ul>
+<li>1–2 neurons give only one or two steps, so they cannot follow a full wave (underfitting: test MSE ≈ 0.36 / 0.29 for tanh).</li>
+<li><span class="math">\(\sin(x)\)</span> on <span class="math">\([-2\pi,2\pi]\)</span> has 4 turning points, so a handful of smooth neurons is needed; at 10 tanh neurons the test MSE is ≈ <span class="math">\(4\times10^{-6}\)</span>, an essentially perfect fit on unseen points. Beyond that, extra neurons give no further gain.</li>
+<li>On the <strong>real temperature data</strong>, error falls sharply from 1 to 2 neurons (tanh: 10.7 → 6.5 °C²) and then stays flat at about R² ≈ 0.61, matching the harmonic sine baseline (6.66 °C², R² 0.60). One seasonal cycle is a simple shape; the remaining error is day-to-day weather noise that no function of the date can predict, so more neurons do not help. With only 8 training years of a smooth 1-D input, large networks did not overfit noticeably here.</li>
+</ul>
+<p><strong>4. Effect of the activation function.</strong></p>
+<ul>
+<li><strong>tanh</strong> is usually the best match for smooth periodic targets: it is zero-centred and smooth, so few neurons give a smooth curve.</li>
+<li><strong>sigmoid</strong> is similar in shape but not zero-centred, with smaller gradients, so it trains more slowly and typically needs more neurons/epochs for the same error.</li>
+<li><strong>ReLU</strong> builds piecewise-linear approximations (see the straight-line pieces in its contribution plot); it needs more neurons to look smooth (sin x: 20 ReLU neurons ≈ 0.002 MSE vs 10 tanh ≈ 0.000004). With very few neurons ReLU also showed the <strong>&quot;dying ReLU&quot;</strong> problem: on the temperature data the 1–2 neuron ReLU nets ended with neurons that output 0 everywhere, so the model collapsed to predicting the mean (R² ≈ 0). This is why ReLU nets usually need more neurons or careful initialisation.</li>
+</ul>
+<p><strong>5. Two inputs.</strong> In 2-D each neuron becomes a <em>ridge</em> (a step along one direction in the plane). Approximating <span class="math">\(\sin(x_1)\cos(x_2)\)</span>, which has many peaks and valleys, needs many more neurons than the 1-D case: 10 neurons give a rough, distorted surface (MSE 0.11), while 50 neurons reproduce it almost exactly (MSE 0.0007). 150 neurons was slightly worse (0.0036) with the same 8000 training epochs — a bigger network is harder to optimise and needs longer training, so more neurons is not automatically better. On real data, adding yesterday's temperature as a second input lowers the test error from 6.49 to 4.55 °C² (R² 0.61 → 0.73), which the day of year alone cannot achieve.</p>
+<p><strong>6. Preprocessing and 5-fold cross-validation.</strong></p>
+<ul>
+<li>The raw data was already clean (no missing values or duplicates), but two calendar days (31 Dec 1984 and 31 Dec 1988) were absent and were filled by linear interpolation. 13 values (0.36%) fall outside the IQR fences — nearly all hot summer nights — and were kept because they are genuine weather, not errors.</li>
+<li>Fitting the scaler on training data only (and refitting it inside every CV fold) keeps the validation and test data truly unseen.</li>
+<li>5-fold CV tells the same story as the test set, but without touching the test years: validation error drops from ≈ 11.5 °C² (1 neuron) to ≈ 7.9 °C² (2 neurons) and then stays flat up to 50 neurons for tanh and sigmoid. The differences between 2 and 50 neurons (&lt; 0.03 °C²) are far smaller than the fold-to-fold spread (± 0.65 °C²), so they are not meaningful.</li>
+<li>ReLU needed ≥ 5 neurons in every fold, confirming the dying-ReLU effect is systematic and not a one-off unlucky split.</li>
+<li>The lowest mean CV error was tanh with 10 neurons, but by the one-standard-error rule the simplest equally good model is <strong>sigmoid with 2 neurons</strong>. Retrained on all of 1981–88, it scored test MSE 6.52 °C² (R² 0.61) on the unseen years — better than the harmonic baseline (6.66) and within 0.04 of the best model found by looking at the test set directly.</li>
+<li>The CV error (≈ 7.9) is higher than the test error (≈ 6.5) because 1989–90 happened to be slightly less variable than 1981–88. This is not an error in the method.</li>
+</ul>
+<p><strong>Conclusion.</strong> A shallow network approximates a nonlinear function by placing many simple activation shapes along the input axis and summing them. Capacity (number of neurons) must match the complexity of the target; past that point extra neurons add no accuracy (and on noisy real data the limit is the noise, not the network). The activation choice controls the shape of the building blocks: smooth (tanh/sigmoid) or piecewise-linear (ReLU).</p>
+</div></section></div>
+  </div>
+ </div>
+</div>
+
+<!-- Lightbox -->
+<div class="overlay" id="lightbox" role="dialog" aria-modal="true" aria-label="Figure">
+ <button class="x" data-close aria-label="Close">×</button>
+ <button class="lb-nav lb-prev" aria-label="Previous">←</button>
+ <img alt=""><p></p>
+ <button class="lb-nav lb-next" aria-label="Next">→</button>
+</div>
+
+<script>
+const STEPS=[
+ {t:"Load data",p:["The real dataset is <strong>Daily Minimum Temperatures in Melbourne, 1981–1990</strong>: 3,650 rows with two columns, <code>Date</code> and <code>Temp</code> (°C). It comes from the Australian Bureau of Meteorology and is free on GitHub.","The seasonal cycle of temperature is a real, noisy, sine-like function of the day of the year, which makes it a natural real-world version of the sin(x) task."]},
+ {t:"Preprocessing",l:["Parse dates and convert temperatures to numbers","Check for NaNs and duplicates: none found","Re-index to a full calendar and fill the 2 missing days (31 Dec 1984 and 1988) by linear interpolation","Flag IQR outliers: 13 (0.36%), kept because they are real hot nights","Feature: day of year, with day 366 merged into 365","Scale the input to [−1, 1] and standardise the target using <strong>training statistics only</strong>"]},
+ {t:"Training set (1981–1988)",p:["Eight years of data are used for learning and model selection.","Splitting by year, not at random, tests whether the model generalises to <em>future</em> years, which is the realistic use case."]},
+ {t:"Test set (1989–1990)",p:["Two full years are held out. They are not used for training, scaling or choosing the model.","They are touched exactly once, in step 7, so the final score is an unbiased estimate of performance on new data."]},
+ {t:"5-fold cross-validation",l:["Shuffle the training days and split them into 5 equal folds","For each fold: train on 4 folds and validate on the 5th","Refit the scaler on the 4 training folds every time (no leakage)","Repeat for 7 neuron counts × 3 activations = 21 configurations","Report the mean ± std of the validation MSE"],p:["Result: the error falls from ≈11.5 to ≈7.9 °C² between 1 and 2 neurons, then stays flat. ReLU needs ≥5 neurons in every fold."]},
+ {t:"Select model",p:["The lowest mean CV error was tanh with 10 neurons (7.858 ± 0.649).","The <strong>one-standard-error rule</strong> picks the simplest model whose error is within one standard error of the best one: <strong>sigmoid with 2 neurons</strong> (7.871 ± 0.643). It performs just as well and is far simpler."]},
+ {t:"Retrain final model",p:["The chosen configuration is trained again on <em>all</em> of 1981–1988, so it uses every available training example rather than only 4/5 of them.","Training: full-batch Adam, learning rate 0.01, 3,000 epochs."]},
+ {t:"Evaluate once on test set",p:["On the unseen years 1989–1990: <strong>MSE 6.52 °C², R² 0.613</strong>.","That is better than a classic harmonic sine-curve baseline (6.66 °C²) and within 0.04 of the best model found by looking at the test set directly, which confirms the cross-validation choice."]},
+ {t:"Visualize and explain",l:["Target vs predicted function for each neuron count and activation","Contribution of each hidden neuron, showing simple curves adding up to the output","Error vs neuron count, loss curve and CV error bars","Bonus: learned 2-D surfaces and single-neuron ridges"],p:["The written discussion explains how the network builds a complex function from simple components."]}
+];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+function showStep(i){const s=STEPS[i];$$('.step').forEach(b=>b.classList.toggle('on',+b.dataset.s===i));
+ $('#detail').innerHTML=`<span class="num">Step ${i<3?i+1:i}${i===3?' · held out':''}</span><h4>${s.t}</h4>${(s.p||[]).map(x=>`<p>${x}</p>`).join('')}${s.l?`<ul>${s.l.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}`;}
+$$('.step').forEach(b=>b.addEventListener('click',()=>showStep(+b.dataset.s)));showStep(0);
+
+let mathDone=false;
+function open(id){const o=document.getElementById(id);o.classList.add('open');document.body.style.overflow='hidden';
+ if(id==='out-ov'&&!mathDone&&window.MathJax&&MathJax.typesetPromise){mathDone=true;MathJax.typesetPromise([o])}}
+function close(o){o.classList.remove('open');if(!$$('.overlay.open').length)document.body.style.overflow=''}
+$$('[data-open]').forEach(b=>b.addEventListener('click',()=>open(b.dataset.open)));
+$$('.overlay').forEach(o=>{o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]'))close(o)})});
+
+// output TOC scrollspy
+const main=$('#out-main');
+$$('.toc-link').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();main.scrollTo({top:document.querySelector(a.getAttribute('href')).offsetTop-10,behavior:'smooth'})}));
+main.addEventListener('scroll',()=>{let cur;$$('.out-sec').forEach(s=>{if(s.offsetTop-40<=main.scrollTop)cur=s.id});
+ $$('.toc-link').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+cur))});
+
+// lightbox
+let list=[],idx=0;const lb=$('#lightbox');
+function show(i){idx=(i+list.length)%list.length;lb.querySelector('img').src=list[idx].src;lb.querySelector('img').alt=list[idx].cap;lb.querySelector('p').textContent=list[idx].cap}
+function openLb(items,i){list=items;show(i);lb.classList.add('open');document.body.style.overflow='hidden'}
+$$('.g-btn').forEach((b,i)=>b.addEventListener('click',()=>{const vis=$$('.g-item').filter(g=>g.style.display!=='none').map(g=>g.querySelector('.g-btn'));
+ openLb(vis.map(v=>({src:v.dataset.src,cap:v.dataset.cap})),vis.indexOf(b))}));
+$$('img[data-zoom]').forEach((im,i,all)=>im.addEventListener('click',()=>openLb(all.map(a=>({src:a.getAttribute('src'),cap:a.alt})),i)));
+lb.querySelector('.lb-prev').addEventListener('click',e=>{e.stopPropagation();show(idx-1)});
+lb.querySelector('.lb-next').addEventListener('click',e=>{e.stopPropagation();show(idx+1)});
+lb.querySelector('img').addEventListener('click',e=>e.stopPropagation());
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const t=$$('.overlay.open').pop();if(t)close(t)}
+ if(lb.classList.contains('open')){if(e.key==='ArrowLeft')show(idx-1);if(e.key==='ArrowRight')show(idx+1)}});
+
+// gallery filters
+$$('.filters button').forEach(b=>b.addEventListener('click',()=>{$$('.filters button').forEach(x=>x.classList.toggle('on',x===b));
+ $$('.g-item').forEach(g=>g.style.display=(b.dataset.f==='all'||g.dataset.tag.startsWith(b.dataset.f))?'':'none')}));
+</script>
+</body>
+</html>
